@@ -6,6 +6,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { withAllowedHost } from "utils/auth";
 import { applyNextAuthEnv, isAuthEnabled } from "utils/env";
 import createLogger from "utils/logger";
+import { normalizeGroups } from "utils/visibility";
 
 const MIN_AUTH_SECRET_LENGTH = 32;
 
@@ -22,6 +23,10 @@ const homepageAuthPasswordDigest = homepageAuthPassword
 applyNextAuthEnv();
 
 const defaultScope = process.env.HOMEPAGE_OIDC_SCOPE || "openid email profile";
+// Homelab fork: the ID token claim with the user's groups, for per-group visibility (utils/visibility).
+const groupsClaim = process.env.HOMEPAGE_OIDC_GROUPS_CLAIM || "groups";
+// Homelab fork: the ID token's signing algorithm when it is not RS256 (Kanidm signs with ES256 by default).
+const idTokenAlg = process.env.HOMEPAGE_OIDC_ID_TOKEN_ALG;
 const cleanedIssuer = issuer ? issuer.replace(/\/+$/, "") : issuer;
 const hasOidcConfig = Boolean(issuer && clientId && clientSecret);
 const hasAnyOidcConfig = Boolean(issuer || clientId || clientSecret);
@@ -96,6 +101,7 @@ if (authEnabled) {
         wellKnown: `${cleanedIssuer}/.well-known/openid-configuration`,
         clientId,
         clientSecret,
+        ...(idTokenAlg ? { client: { id_token_signed_response_alg: idTokenAlg } } : {}),
         authorization: {
           params: {
             scope: defaultScope,
@@ -149,6 +155,10 @@ export const authOptions = {
   useSecureCookies: parsedAuthUrl?.protocol === "https:",
   pages: {
     signIn: "/auth/signin",
+  },
+  callbacks: {
+    // Only at sign-in (profile is the ID token's claims); later requests reuse the token.
+    jwt: async ({ token, profile }) => (profile ? { ...token, groups: normalizeGroups(profile[groupsClaim]) } : token),
   },
   logger: {
     error: logNextAuthError,

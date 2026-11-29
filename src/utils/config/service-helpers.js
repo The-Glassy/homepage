@@ -11,8 +11,20 @@ import { loadYaml } from "utils/config/yaml";
 import kubernetes from "utils/kubernetes/export";
 import createLogger from "utils/logger";
 import { parseVersionForUrl } from "utils/proxy/api-helpers";
+import { filterServiceGroups } from "utils/visibility";
 
 const logger = createLogger("service-helpers");
+
+// Homelab fork: only what the current user may see (utils/visibility), by service and layout group.
+function visibleToViewer(groups) {
+  let layout;
+  try {
+    layout = getSettings().layout;
+  } catch {
+    layout = undefined;
+  }
+  return filterServiceGroups(groups, layout);
+}
 
 function parseServicesToGroups(services) {
   if (!services) {
@@ -57,7 +69,7 @@ export async function servicesFromConfig() {
   const rawFileContents = await fs.readFile(servicesYaml, "utf8");
   const fileContents = substituteEnvironmentVars(rawFileContents);
   const services = loadYaml(fileContents);
-  return parseServicesToGroups(services);
+  return visibleToViewer(parseServicesToGroups(services));
 }
 
 function flattenServices(groups, services = []) {
@@ -200,7 +212,7 @@ export async function servicesFromDocker() {
     });
   });
 
-  return mappedServiceGroups;
+  return visibleToViewer(mappedServiceGroups);
 }
 
 export async function servicesFromKubernetes() {
@@ -255,7 +267,7 @@ export async function servicesFromKubernetes() {
       return groups;
     }, []);
 
-    return mappedServiceGroups;
+    return visibleToViewer(mappedServiceGroups);
   } catch (e) {
     if (e) logger.error(e);
     throw e;
