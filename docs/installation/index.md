@@ -89,6 +89,7 @@ With OIDC, a service, a bookmark, an info widget or a `layout` group in `setting
 
 - Request the claim in the scope, e.g. `HOMEPAGE_OIDC_SCOPE="openid email profile groups"`.
 - Optional: `HOMEPAGE_OIDC_GROUPS_CLAIM` names the ID token claim (default `groups`; a list or a comma-separated string).
+- Optional: `HOMEPAGE_OIDC_ID_TOKEN_ALG` when the provider signs ID tokens with another algorithm than RS256, e.g. `ES256` for Kanidm.
 
 The groups are read at sign-in and kept in the encrypted session cookie, not in the client session. Membership changes apply at the next sign-in. Without auth, or for a session without the claim, restricted entries are hidden. Keep `HOMEPAGE_MCP_ENABLED` off when using groups: the MCP tools read and write the unfiltered configuration files.
 

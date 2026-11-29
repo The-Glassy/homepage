@@ -25,6 +25,8 @@ applyNextAuthEnv();
 const defaultScope = process.env.HOMEPAGE_OIDC_SCOPE || "openid email profile";
 // Homelab fork: the ID token claim with the user's groups, for per-group visibility (utils/visibility).
 const groupsClaim = process.env.HOMEPAGE_OIDC_GROUPS_CLAIM || "groups";
+// Homelab fork: the ID token's signing algorithm when it is not RS256 (Kanidm signs with ES256 by default).
+const idTokenAlg = process.env.HOMEPAGE_OIDC_ID_TOKEN_ALG;
 const cleanedIssuer = issuer ? issuer.replace(/\/+$/, "") : issuer;
 const hasOidcConfig = Boolean(issuer && clientId && clientSecret);
 const hasAnyOidcConfig = Boolean(issuer || clientId || clientSecret);
@@ -99,6 +101,7 @@ if (authEnabled) {
         wellKnown: `${cleanedIssuer}/.well-known/openid-configuration`,
         clientId,
         clientSecret,
+        ...(idTokenAlg ? { client: { id_token_signed_response_alg: idTokenAlg } } : {}),
         authorization: {
           params: {
             scope: defaultScope,
