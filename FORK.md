@@ -13,7 +13,7 @@ upstream: upstream's [AGENTS.md](AGENTS.md) and contribution rules apply to anyt
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/utils/visibility.js`             | new: the viewer's groups per request (AsyncLocalStorage) and the filters                                                                                               |
 | `src/utils/auth.js`                   | the guards run each API handler and the page's props with the session's groups                                                                                         |
-| `src/pages/api/auth/[...nextauth].js` | the groups claim goes into the encrypted session token at sign-in                                                                                                      |
+| `src/pages/api/auth/[...nextauth].js` | the groups claim goes into the encrypted session token at sign-in; `HOMEPAGE_OIDC_ID_TOKEN_ALG` (Kanidm signs ES256)                                                   |
 | `src/utils/config/service-helpers.js` | configured and discovered services are filtered where they are loaded                                                                                                  |
 | `src/utils/config/api-response.js`    | bookmarks filtered; a layout entry's `groups` list is not a nested group                                                                                               |
 | `src/utils/config/widget-helpers.js`  | info widgets filtered (their indexes stay those of widgets.yaml)                                                                                                       |

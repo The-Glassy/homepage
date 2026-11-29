@@ -21,6 +21,7 @@ describe("pages/api/auth/[...nextauth] groups claim", () => {
       HOMEPAGE_OIDC_CLIENT_SECRET: "secret",
     };
     delete process.env.HOMEPAGE_OIDC_GROUPS_CLAIM;
+    delete process.env.HOMEPAGE_OIDC_ID_TOKEN_ALG;
   });
 
   it("copies the groups claim into the token at sign-in and keeps it afterwards", async () => {
@@ -53,5 +54,14 @@ describe("pages/api/auth/[...nextauth] groups claim", () => {
     expect(authOptions.useSecureCookies).toBe(true);
     // The client-side session never carries groups.
     expect(authOptions.callbacks.session).toBeUndefined();
+  });
+
+  it("accepts ID tokens signed with the configured algorithm, RS256 (upstream's default) otherwise", async () => {
+    let { authOptions } = await import("pages/api/auth/[...nextauth]");
+    expect(authOptions.providers[0].client).toBeUndefined();
+    vi.resetModules();
+    process.env.HOMEPAGE_OIDC_ID_TOKEN_ALG = "ES256";
+    ({ authOptions } = await import("pages/api/auth/[...nextauth]"));
+    expect(authOptions.providers[0].client).toEqual({ id_token_signed_response_alg: "ES256" });
   });
 });
