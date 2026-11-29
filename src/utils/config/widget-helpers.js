@@ -3,6 +3,7 @@ import path from "path";
 
 import checkAndCopyConfig, { CONF_DIR, substituteEnvironmentVars } from "utils/config/config";
 import { loadYaml } from "utils/config/yaml";
+import { filterWidgets } from "utils/visibility";
 
 export async function widgetsFromConfig() {
   checkAndCopyConfig("widgets.yaml");
@@ -22,7 +23,8 @@ export async function widgetsFromConfig() {
       ...group[Object.keys(group)[0]],
     },
   }));
-  return widgetsArray;
+  // Homelab fork: indexes stay those of widgets.yaml, so a hidden widget's options are never found.
+  return filterWidgets(widgetsArray);
 }
 
 export async function cleanWidgetGroups(widgets) {

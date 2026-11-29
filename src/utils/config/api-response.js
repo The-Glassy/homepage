@@ -11,6 +11,7 @@ import {
 } from "utils/config/service-helpers";
 import { cleanWidgetGroups, widgetsFromConfig } from "utils/config/widget-helpers";
 import { loadYaml } from "utils/config/yaml";
+import { filterBookmarkGroups } from "utils/visibility";
 
 /**
  * Compares services by weight then by name.
@@ -66,7 +67,8 @@ export async function bookmarksResponse() {
     }
   });
 
-  return [...sortedGroups.filter((g) => g), ...unsortedGroups];
+  // Homelab fork: only the bookmarks and groups the current user may see (utils/visibility).
+  return filterBookmarkGroups([...sortedGroups.filter((g) => g), ...unsortedGroups], initialSettings.layout);
 }
 
 export async function widgetsResponse() {
@@ -87,7 +89,7 @@ function convertLayoutGroupToGroup(name, layoutGroup) {
   const group = { name, services: [], groups: [] };
   if (layoutGroup) {
     Object.entries(layoutGroup).forEach(([key, value]) => {
-      if (typeof value === "object") {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
         group.groups.push(convertLayoutGroupToGroup(key, value));
       }
     });

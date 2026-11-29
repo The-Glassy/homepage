@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 
 import { isAuthEnabled } from "utils/env";
+import { runAsViewer } from "utils/visibility";
 
 export function isAllowedHost(host) {
   if (process.env.HOMEPAGE_ALLOWED_HOSTS === "*") return true;
@@ -33,25 +34,26 @@ export function secureCookie() {
   }
 }
 
-async function authorized(req, res) {
-  if (!isAuthEnabled()) return true;
+// The session token, `{}` with auth disabled, or null when the request is not signed in.
+async function sessionToken(req, res) {
+  if (!isAuthEnabled()) return {};
 
   res.setHeader("Cache-Control", "private, no-store");
-  return Boolean(
-    await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET || process.env.HOMEPAGE_AUTH_SECRET,
-      secureCookie: secureCookie(),
-    }),
-  );
+  return getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET || process.env.HOMEPAGE_AUTH_SECRET,
+    secureCookie: secureCookie(),
+  });
 }
 
 export function withAuth(handler, { public: isPublic } = {}) {
   return withAllowedHost(async function authenticatedHandler(req, res) {
-    if (!isPublic?.(req) && !(await authorized(req, res))) {
+    const token = isPublic?.(req) ? {} : await sessionToken(req, res);
+    if (!token) {
       return res.status(401).json({ error: "Unauthorized" });
     }
-    return handler(req, res);
+    // Config loaders filter by these groups (utils/visibility); a public request has none.
+    return runAsViewer(token.groups, () => handler(req, res));
   });
 }
 
@@ -60,7 +62,8 @@ export function withPageAuth(getProps) {
     if (!isAllowedHost(context.req?.headers?.host)) {
       return { notFound: true };
     }
-    if (!(await authorized(context.req, context.res))) {
+    const token = await sessionToken(context.req, context.res);
+    if (!token) {
       // resolvedUrl is a path supplied by Next.js, never an external destination.
       const callbackUrl = context.resolvedUrl || "/";
       return {
@@ -70,6 +73,6 @@ export function withPageAuth(getProps) {
         },
       };
     }
-    return getProps(context);
+    return runAsViewer(token.groups, () => getProps(context));
   };
 }

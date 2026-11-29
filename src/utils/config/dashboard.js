@@ -5,11 +5,17 @@ import { bookmarksResponse, servicesResponse, widgetsResponse } from "utils/conf
 import { getSettings } from "utils/config/config";
 import normalizeLanguage from "utils/language";
 import createLogger from "utils/logger";
+import { filterLayout, viewerKey, visibleGroupNames } from "utils/visibility";
 
-const cacheKey = "homepageDashboardData";
+// Homelab fork: one cached copy per set of user groups (utils/visibility).
+const cachePrefix = "homepageDashboardData";
+const cacheKey = () => `${cachePrefix}:${viewerKey()}`;
 
 export function invalidateDashboardData() {
-  cache.del(cacheKey);
+  cache
+    .keys()
+    .filter((key) => key.startsWith(cachePrefix))
+    .forEach((key) => cache.del(key));
 }
 
 async function loadDashboardData() {
@@ -22,7 +28,9 @@ async function loadDashboardData() {
     serverSideTranslations(language),
   ]);
   return {
-    initialSettings: settings,
+    initialSettings: settings.layout
+      ? { ...settings, layout: filterLayout(settings.layout, visibleGroupNames(services, bookmarks)) }
+      : settings,
     fallback: {
       "/api/services": services,
       "/api/bookmarks": bookmarks,
@@ -34,13 +42,14 @@ async function loadDashboardData() {
 }
 
 export async function getDashboardData() {
-  let pending = cache.get(cacheKey);
+  const key = cacheKey();
+  let pending = cache.get(key);
   if (!pending) {
     pending = loadDashboardData().catch((error) => {
-      if (cache.get(cacheKey) === pending) invalidateDashboardData();
+      if (cache.get(key) === pending) cache.del(key);
       throw error;
     });
-    cache.put(cacheKey, pending);
+    cache.put(key, pending);
   }
   try {
     return await pending;
