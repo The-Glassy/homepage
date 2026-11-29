@@ -82,3 +82,25 @@ For OIDC login (overrides password login):
 All app pages and `/api` routes except `/api/healthcheck` and `/api/config/custom.css` will require a signed-in session. Static assets remain public.
 
 Configure your OIDC provider with the a callback URI like `https://homepage.example.com/api/auth/callback/homepage-oidc`.
+
+### Per-group visibility (The-Glassy/homepage fork)
+
+With OIDC, a service, a bookmark, an info widget or a `layout` group in `settings.yaml` may carry `groups: [...]`. It is shown only to users whose groups claim contains one of those names, compared exactly. Entries without `groups` are shown to every signed-in user. Homepage filters on the server before anything is sent: the page, `/api/services`, `/api/bookmarks`, `/api/widgets`, and the status and widget routes (`/api/siteMonitor`, `/api/ping`, `/api/services/proxy`) never return a hidden entry, its URL or its status. A group whose services are all hidden disappears, with its `layout` entry.
+
+- Request the claim in the scope, e.g. `HOMEPAGE_OIDC_SCOPE="openid email profile groups"`.
+- Optional: `HOMEPAGE_OIDC_GROUPS_CLAIM` names the ID token claim (default `groups`; a list or a comma-separated string).
+
+The groups are read at sign-in and kept in the encrypted session cookie, not in the client session. Membership changes apply at the next sign-in. Without auth, or for a session without the claim, restricted entries are hidden. Keep `HOMEPAGE_MCP_ENABLED` off when using groups: the MCP tools read and write the unfiltered configuration files.
+
+```yaml
+# services.yaml
+- Infra:
+    - Grafana:
+        href: https://grafana.example.com/
+        groups: [admins]
+# settings.yaml
+layout:
+  Infra:
+    style: column
+    groups: [admins, operators]
+```
