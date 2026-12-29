@@ -1,7 +1,7 @@
 # The-Glassy/homepage
 
 A fork of [gethomepage/homepage](https://github.com/gethomepage/homepage) for the Smartie homelab dashboard, based on
-the upstream tag **v2.8.0** (`08a0c1df566464bfdb327f3fd8f1f5a058d56640`), on branch `homelab`. It is licensed like
+the upstream tag **v2.11.0** (`97a69822f95b7ca62e8f1b1e6f551875b92433c0`), on branch `homelab`. It is licensed like
 upstream under GPL-3.0 ([LICENSE](LICENSE)). All upstream notices are kept, and our changes are GPL-3.0 and public here.
 
 It adds one thing: per-group visibility for OIDC sign-in, filtered on the server
@@ -20,5 +20,5 @@ upstream: upstream's [AGENTS.md](AGENTS.md) and contribution rules apply to anyt
 | `src/utils/config/dashboard.js`       | one cached dashboard per group set; the layout only names shown groups                                                                                                 |
 | tests                                 | `src/utils/visibility.test.js`, `src/utils/auth.visibility.test.js`, `src/__tests__/visibility/routes.test.js`, `src/__tests__/pages/api/auth/nextauth-groups.test.js` |
 
-Rebase: `git fetch upstream --tags && git rebase --onto <new tag> v2.8.0 homelab`, then `pnpm test` and `pnpm lint`.
+Rebase: `git fetch upstream --tags && git rebase --onto <new tag> v2.11.0 homelab`, then `pnpm test` and `pnpm lint`.
 The homelab pins the resulting commit (Smartie-Team/homelab, `ansible/roles/svc_dash`).
